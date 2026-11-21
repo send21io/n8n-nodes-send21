@@ -1,0 +1,263 @@
+{
+  "name": "send21: create a draft, then draft.confirmed",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "New payout (run manually)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "manual-draft"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "receiverAddress",
+              "value": "YourSolanaAddress",
+              "type": "string"
+            },
+            {
+              "id": "b2",
+              "name": "fiatCurrency",
+              "value": "EUR",
+              "type": "string"
+            },
+            {
+              "id": "b3",
+              "name": "fiatAmount",
+              "value": 25,
+              "type": "number"
+            },
+            {
+              "id": "b4",
+              "name": "memo",
+              "value": "Payout 77",
+              "type": "string"
+            },
+            {
+              "id": "b5",
+              "name": "idempotencyKey",
+              "value": "payout-77",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "name": "Payout fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ],
+      "id": "payout-fields"
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "receiverAddress": "={{ $json.receiverAddress }}",
+        "currency": "Usdc",
+        "network": "Solana",
+        "paymentMethod": "MultiOutput",
+        "amountType": "fiat",
+        "draftFiatCurrency": "={{ $json.fiatCurrency }}",
+        "draftFiatAmount": "={{ $json.fiatAmount }}",
+        "idempotencyKey": "={{ $json.idempotencyKey }}",
+        "draftAdditionalFields": {
+          "memo": "={{ $json.memo }}",
+          "singleOutput": true,
+          "expiryHours": 24
+        }
+      },
+      "name": "Create draft",
+      "type": "n8n-nodes-send21.send21",
+      "typeVersion": 1,
+      "position": [
+        500,
+        0
+      ],
+      "id": "create-draft",
+      "credentials": {
+        "send21Api": {
+          "id": "REPLACE_ME",
+          "name": "send21 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1",
+              "name": "draftId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "d2",
+              "name": "status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            },
+            {
+              "id": "d3",
+              "name": "paymentUri",
+              "value": "={{ $json.paymentUri }}",
+              "type": "string"
+            },
+            {
+              "id": "d4",
+              "name": "expiresAt",
+              "value": "={{ $json.expiresAt }}",
+              "type": "string"
+            },
+            {
+              "id": "d5",
+              "name": "note",
+              "value": "A person signs and sends this payment from their own wallet. Nothing moves until then.",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "name": "Draft to sign",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        760,
+        0
+      ],
+      "id": "show-draft"
+    },
+    {
+      "parameters": {
+        "events": [
+          "draft.confirmed",
+          "draft.amount_mismatch",
+          "draft.expired"
+        ]
+      },
+      "name": "When the draft is confirmed",
+      "type": "n8n-nodes-send21.send21Trigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        280
+      ],
+      "id": "webhook",
+      "credentials": {
+        "send21Api": {
+          "id": "REPLACE_ME",
+          "name": "send21 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "draftId",
+              "value": "={{ $json.data.draftId }}",
+              "type": "string"
+            },
+            {
+              "id": "r2",
+              "name": "event",
+              "value": "={{ $json.event }}",
+              "type": "string"
+            },
+            {
+              "id": "r3",
+              "name": "status",
+              "value": "={{ $json.data.status }}",
+              "type": "string"
+            },
+            {
+              "id": "r4",
+              "name": "txId",
+              "value": "={{ $json.data.txId }}",
+              "type": "string"
+            },
+            {
+              "id": "r5",
+              "name": "confirmedAt",
+              "value": "={{ $json.data.confirmedAt }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "name": "Record confirmation",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        280,
+        280
+      ],
+      "id": "mark-paid"
+    }
+  ],
+  "connections": {
+    "New payout (run manually)": {
+      "main": [
+        [
+          {
+            "node": "Payout fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Payout fields": {
+      "main": [
+        [
+          {
+            "node": "Create draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create draft": {
+      "main": [
+        [
+          {
+            "node": "Draft to sign",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When the draft is confirmed": {
+      "main": [
+        [
+          {
+            "node": "Record confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

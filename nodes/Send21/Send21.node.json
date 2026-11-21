@@ -1,0 +1,18 @@
+{
+	"node": "n8n-nodes-send21.send21",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Finance & Accounting", "Sales"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://send21.io/docs/quickstart"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://github.com/send21io/n8n-nodes-send21#readme"
+			}
+		]
+	}
+}

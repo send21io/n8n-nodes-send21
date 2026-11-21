@@ -1,0 +1,389 @@
+{
+  "name": "send21: invoice pay link, then draft.confirmed",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "New invoice (run manually)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "manual-create"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "fiatCurrency",
+              "value": "EUR",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "fiatAmount",
+              "value": 49,
+              "type": "number"
+            },
+            {
+              "id": "a3",
+              "name": "orderId",
+              "value": "INV-1042",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "memo",
+              "value": "Invoice 1042",
+              "type": "string"
+            },
+            {
+              "id": "a5",
+              "name": "solanaAddress",
+              "value": "YourSolanaAddress",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false
+      },
+      "name": "Invoice fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ],
+      "id": "invoice-fields"
+    },
+    {
+      "parameters": {
+        "resource": "paymentRequest",
+        "operation": "create",
+        "fiatCurrency": "={{ $json.fiatCurrency }}",
+        "fiatAmount": "={{ $json.fiatAmount }}",
+        "receivingOptions": {
+          "option": [
+            {
+              "currency": "Usdc",
+              "network": "Solana",
+              "address": "={{ $json.solanaAddress }}",
+              "method": "MultiOutput"
+            }
+          ]
+        },
+        "orderId": "={{ $json.orderId }}",
+        "idempotencyKey": "={{ $json.orderId }}",
+        "additionalFields": {
+          "memo": "={{ $json.memo }}",
+          "reuseOpenForOrder": true,
+          "expiryHours": 24
+        }
+      },
+      "name": "Create pay link",
+      "type": "n8n-nodes-send21.send21",
+      "typeVersion": 1,
+      "position": [
+        500,
+        0
+      ],
+      "id": "create-pay-link",
+      "credentials": {
+        "send21Api": {
+          "id": "REPLACE_ME",
+          "name": "send21 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p1",
+              "name": "payLink",
+              "value": "={{ $json.payLink }}",
+              "type": "string"
+            },
+            {
+              "id": "p2",
+              "name": "paymentRequestId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "p3",
+              "name": "orderId",
+              "value": "={{ $json.orderId }}",
+              "type": "string"
+            },
+            {
+              "id": "p4",
+              "name": "expiresAt",
+              "value": "={{ $json.expiresAt }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "name": "Pay link to send",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        760,
+        0
+      ],
+      "id": "show-link"
+    },
+    {
+      "parameters": {
+        "events": [
+          "draft.confirmed",
+          "draft.amount_mismatch",
+          "draft.expired",
+          "payment_request.expired"
+        ]
+      },
+      "name": "When a payment is confirmed",
+      "type": "n8n-nodes-send21.send21Trigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        280
+      ],
+      "id": "webhook",
+      "credentials": {
+        "send21Api": {
+          "id": "REPLACE_ME",
+          "name": "send21 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "c1",
+                    "leftValue": "={{ $json.event }}",
+                    "rightValue": "draft.confirmed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "confirmed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "c2",
+                    "leftValue": "={{ $json.event }}",
+                    "rightValue": "draft.amount_mismatch",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "mismatch"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "name": "Route by event",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        280,
+        280
+      ],
+      "id": "route"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "m1",
+              "name": "orderId",
+              "value": "={{ $json.data.orderId }}",
+              "type": "string"
+            },
+            {
+              "id": "m2",
+              "name": "draftId",
+              "value": "={{ $json.data.draftId }}",
+              "type": "string"
+            },
+            {
+              "id": "m3",
+              "name": "txId",
+              "value": "={{ $json.data.txId }}",
+              "type": "string"
+            },
+            {
+              "id": "m4",
+              "name": "status",
+              "value": "paid",
+              "type": "string"
+            },
+            {
+              "id": "m5",
+              "name": "confirmedAt",
+              "value": "={{ $json.data.confirmedAt }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "name": "Mark order paid",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        560,
+        200
+      ],
+      "id": "mark-paid"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "draftId",
+              "value": "={{ $json.data.draftId }}",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "orderId",
+              "value": "={{ $json.data.orderId }}",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "status",
+              "value": "amount_mismatch",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "note",
+              "value": "A transfer within 10% of the billed amount is waiting. Accept or decline it in send21; the money is already in the receiving wallet.",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "name": "Flag for review",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        560,
+        360
+      ],
+      "id": "flag-review"
+    }
+  ],
+  "connections": {
+    "New invoice (run manually)": {
+      "main": [
+        [
+          {
+            "node": "Invoice fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invoice fields": {
+      "main": [
+        [
+          {
+            "node": "Create pay link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create pay link": {
+      "main": [
+        [
+          {
+            "node": "Pay link to send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When a payment is confirmed": {
+      "main": [
+        [
+          {
+            "node": "Route by event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by event": {
+      "main": [
+        [
+          {
+            "node": "Mark order paid",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Flag for review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
