@@ -302,7 +302,7 @@
             {
               "id": "f4",
               "name": "note",
-              "value": "A transfer within 10% of the billed amount is waiting. Accept or decline it in send21; the money is already in the receiving wallet.",
+              "value": "A transfer within 10% of the billed amount is waiting. Decide in send21; the money is already in the receiving wallet. On a payment with a payment reference, a different amount without the reference cannot be accepted (draft amountMismatch.acceptBlocked says why), only declined.",
               "type": "string"
             }
           ]

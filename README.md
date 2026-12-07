@@ -44,6 +44,12 @@ A **draft** prepares a payment to a receiver. Nothing moves until a person signs
 
 Prefer the trigger over polling `Get Status`. Rate limit: 300 requests per minute per key.
 
+**Amounts and payment reference.** Outside Bitcoin send21 adds a small random tail to every amount (under one cent for stablecoins: 50 USDC becomes for example 50.004317 USDC). The draft output has `amountSats` (with the tail) and `amountTailBaseUnits` (0 on Bitcoin). Tell the payer to pay the amount shown on the pay page, never a rounded amount. Why: https://send21.io/docs/currencies#why-odd-amount
+
+On Solana, and for USDC, USDT and EURC on Ethereum, Base, Arbitrum and Polygon, the draft output also has `paymentReference` (`value`, `method`, `calldata` on EVM chains, `note`). A payer or agent that pays the draft itself sends `amountSats` exactly, with `paymentReference.calldata` as the transaction data to `tokenAddress` on EVM chains, or the reference added to the transfer on Solana, signed and sent from its own wallet. A transfer without the reference counts by its exact amount only if it lands 15 seconds or more after the payment was created.
+
+**Rate limit and 429.** A 429 is "try later": 300 requests per minute per key, and at most 100 payments an hour to one receiving address outside Bitcoin. The node stops with a "send21 rate limit (429): try later" error. Turn on "Continue on fail" or add a wait before you retry; do not loop at once.
+
 ### send21 Trigger (webhook)
 
 Registers a public HTTPS endpoint with `POST /api/v1/webhooks` when you activate the workflow, and removes it when you deactivate. It verifies **`X-Send21-Signature-V2`**:
@@ -56,7 +62,7 @@ Deliveries older than 5 minutes are refused. A missing or wrong header gets HTTP
 
 Select the events you want. A useful default is `draft.confirmed`, `draft.amount_mismatch`, `payment_request.expired` and `draft.expired`.
 
-`draft.amount_mismatch` is not a payment: a transfer within 10% of the billed amount waits until you accept it (`POST /api/v1/drafts/{id}/accept-received`) or decline it (`POST /api/v1/drafts/{id}/reject-received`). The money is already in the receiving wallet; send21 never holds funds, so a refund is manual. With a `shortfallPolicy`, small shortfalls can be accepted automatically; overpayments always wait for a person.
+`draft.amount_mismatch` is not a payment: a transfer within 10% of the billed amount waits until you decide: accept it (`POST /api/v1/drafts/{id}/accept-received`) or decline it (`POST /api/v1/drafts/{id}/reject-received`). On a draft with a `paymentReference`, a different amount that does not carry the reference cannot be accepted: `accept-received` answers 409 and `amountMismatch.acceptBlocked` (read it with `Draft` > `Get`) says why. Decline it instead. A short payment cannot always be accepted with one click. The money is already in the receiving wallet; send21 never holds funds, so a refund is manual. With a `shortfallPolicy`, small shortfalls are accepted automatically, on a draft with a reference only when the transfer carries it; overpayments always wait for a person.
 
 Deliveries can arrive out of order and are retried up to 8 times. The output includes `deliveryId` (`X-Send21-Delivery`); skip an id you already handled and key records on `draftId` and `orderId`.
 

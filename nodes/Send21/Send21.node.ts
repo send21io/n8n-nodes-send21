@@ -287,7 +287,7 @@ export class Send21 implements INodeType {
 					{ name: 'Base Units', value: 'base' },
 				],
 				default: 'fiat',
-				description: 'Price in a fiat currency, or set the exact amount in the asset\'s base units (8 decimals for BTC, 6 for USDC, USDT and EURC, 9 for SOL and ETH — ETH in gwei)',
+				description: 'Price in a fiat currency, or set the amount in the asset\'s base units (8 decimals for BTC, 6 for USDC, USDT and EURC, 9 for SOL and ETH — ETH in gwei). Outside Bitcoin send21 adds a small random tail: the payer pays the returned amountSats exactly, never a rounded amount.',
 				displayOptions: { show: { resource: ['draft'], operation: ['create'] } },
 			},
 			{
@@ -317,7 +317,7 @@ export class Send21 implements INodeType {
 				default: 0,
 				typeOptions: { minValue: 0 },
 				description:
-					'Sent as amountSats. 8 decimals for BTC (sats), 6 for USDC, USDT and EURC, 9 for SOL and ETH (ETH in gwei).',
+					'Sent as amountSats. 8 decimals for BTC (sats), 6 for USDC, USDT and EURC, 9 for SOL and ETH (ETH in gwei). Outside Bitcoin the draft comes back with a small random tail added (amountTailBaseUnits, included in amountSats), and Solana and EVM token drafts have a paymentReference. The payer pays the returned amountSats exactly.',
 				displayOptions: {
 					show: { resource: ['draft'], operation: ['create'], amountType: ['base'] },
 				},
