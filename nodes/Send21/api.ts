@@ -11,7 +11,7 @@ import { NodeApiError } from 'n8n-workflow';
 import { SEND21_API_BASE, SEND21_ORIGIN } from './constants';
 
 export const TRY_LATER =
-	'send21 answered 429: it is limiting how fast requests or payments are made (300 requests a minute per key; at most 100 payments an hour to one receiving address outside Bitcoin). Nothing was created. Try again later; do not retry at once.';
+	'send21 answered 429: it is limiting how fast requests or payments are made (300 requests a minute per key; at most 100 payments an hour to one receiving address). Nothing was created. Try again later; do not retry at once.';
 
 export type Send21Context = IExecuteFunctions | IHookFunctions | ILoadOptionsFunctions;
 
